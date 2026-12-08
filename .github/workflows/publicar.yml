@@ -73,7 +73,8 @@ jobs:
       - name: Pedir a GitHub Pages que la publique
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '"Publicación pedida: " + .status'
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '"Publicación pedida: " + .status'
       - name: Anotar la versión publicada
         run: |
           echo "${{ needs.revisar.outputs.web }}" > version.txt
