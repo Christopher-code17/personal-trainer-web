@@ -1,6 +1,7 @@
 # Publica en GitHub Pages la versión más nueva de Personal Trainer: el mismo paquete que se instala solo en Android.
 # Cada 15 minutos lee latest.json del almacenamiento público de la app; si hay versión nueva la descarga, comprueba su
 # huella (sha256) y la publica. No usa secretos ni contraseñas: solo lee archivos públicos. Gratis (repositorio público).
+# Requisito único: Settings → Pages → Source: «GitHub Actions».
 name: Publicar la versión web
 on:
   schedule:
