@@ -1,7 +1,7 @@
 # Publica en GitHub Pages la versión más nueva de Personal Trainer: el mismo paquete que se instala solo en Android.
 # Cada 15 minutos lee latest.json del almacenamiento público de la app; si hay versión nueva la descarga, comprueba su
-# huella (sha256) y la publica. No usa secretos ni contraseñas: solo lee archivos públicos. Gratis (repositorio público).
-# Requisito único: Settings → Pages → Source: «GitHub Actions».
+# huella (sha256), la deja en la rama gh-pages (la que sirve GitHub Pages) y pide a Pages que la publique.
+# No usa secretos ni contraseñas: solo lee archivos públicos y usa el permiso temporal de esta ejecución. Gratis (repositorio público).
 name: Publicar la versión web
 on:
   schedule:
@@ -52,10 +52,6 @@ jobs:
     permissions:
       contents: write
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,12 +61,19 @@ jobs:
           curl -fsSL --retry 3 "${{ needs.revisar.outputs.url }}" -o web.zip
           echo "${{ needs.revisar.outputs.sha }}  web.zip" | sha256sum -c -
           mkdir site && unzip -q web.zip -d site && touch site/.nojekyll && test -f site/index.html
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Dejarla en la rama gh-pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Versión web ${{ needs.revisar.outputs.web }}"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: Pedir a GitHub Pages que la publique
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '"Publicación pedida: " + .status'
       - name: Anotar la versión publicada
         run: |
           echo "${{ needs.revisar.outputs.web }}" > version.txt
