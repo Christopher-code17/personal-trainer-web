@@ -1,0 +1,78 @@
+# Publica en GitHub Pages la versión más nueva de Personal Trainer: el mismo paquete que se instala solo en Android.
+# Cada 15 minutos lee latest.json del almacenamiento público de la app; si hay versión nueva la descarga, comprueba su
+# huella (sha256) y la publica. No usa secretos ni contraseñas: solo lee archivos públicos. Gratis (repositorio público).
+name: Publicar la versión web
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publicar.yml']
+permissions:
+  contents: write
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+env:
+  MANIFEST: https://eynwykzxmxhnwwlmoqol.supabase.co/storage/v1/object/public/app/latest.json
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.v.outputs.web }}
+      url: ${{ steps.v.outputs.url }}
+      sha: ${{ steps.v.outputs.sha }}
+      nueva: ${{ steps.v.outputs.nueva }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿Hay versión nueva?
+        id: v
+        run: |
+          curl -fsSL --retry 3 "$MANIFEST" -o latest.json
+          WEB=$(jq -r '.web' latest.json); URL=$(jq -r '.url' latest.json); SHA=$(jq -r '.sha256' latest.json)
+          OLD=$(cat version.txt 2>/dev/null || echo 0)
+          echo "En la página: versión $OLD · disponible: versión $WEB"
+          { echo "web=$WEB"; echo "url=$URL"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          if [ "$WEB" != "$OLD" ] || [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "nueva=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Mantener activa la revisión automática
+        # GitHub apaga las tareas programadas de un repositorio que pasa 60 días sin cambios
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 40 * 86400 )) ]; then
+            git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -q --allow-empty -m "Revisión automática activa" && git push -q
+          fi
+  publicar:
+    needs: revisar
+    if: needs.revisar.outputs.nueva == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Descargar la versión ${{ needs.revisar.outputs.web }}
+        run: |
+          curl -fsSL --retry 3 "${{ needs.revisar.outputs.url }}" -o web.zip
+          echo "${{ needs.revisar.outputs.sha }}  web.zip" | sha256sum -c -
+          mkdir site && unzip -q web.zip -d site && touch site/.nojekyll && test -f site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Anotar la versión publicada
+        run: |
+          echo "${{ needs.revisar.outputs.web }}" > version.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.txt
+          git diff --cached --quiet || { git commit -qm "Versión web ${{ needs.revisar.outputs.web }}"; git push -q; }
