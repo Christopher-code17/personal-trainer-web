@@ -1,3 +1,11 @@
-Voz del entrenador de Personal Trainer (audios cortos en español).
-h = voz de hombre · m = voz de mujer · cada archivo se llama como la clave de su frase.
-Grabados con el modelo Kokoro (licencia Apache 2.0): https://github.com/hexgrad/kokoro
+Voces del entrenador de Personal Trainer (audios cortos en español).
+Cada carpeta es una voz y cada archivo se llama como la clave de su frase. Todos se grabaron con modelos abiertos y gratuitos.
+
+claudia    mujer, México          Piper «claude», de HirCoir (Apache 2.0): https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish
+alejandro  hombre, México         Piper «ald», conjunto Ald Mexican Spanish de rmcpantoja (Unlicense): https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset
+sofia      mujer, latino neutro   Supertonic 3, de Supertone (modelo OpenRAIL-M): https://huggingface.co/Supertone/supertonic-3
+diego      hombre, latino neutro  Supertonic 3, de Supertone (modelo OpenRAIL-M): https://huggingface.co/Supertone/supertonic-3
+lucia      mujer, España          Piper «sharvard», hecha con el Sharvard Corpus de V. Aubanel, M. L. García Lecumberri y M. Cooke (CC BY 3.0): https://datashare.ed.ac.uk/handle/10283/574
+mateo      hombre, España         Piper «sharvard», hecha con el Sharvard Corpus (CC BY 3.0)
+
+h, m       voces de la versión 20 y anteriores (Kokoro, Apache 2.0). Se quedan para los teléfonos que aún no se actualizan.

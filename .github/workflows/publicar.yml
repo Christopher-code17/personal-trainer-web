@@ -63,17 +63,17 @@ jobs:
           curl -fsSL --retry 3 "${{ needs.revisar.outputs.url }}" -o web.zip
           echo "${{ needs.revisar.outputs.sha }}  web.zip" | sha256sum -c -
           mkdir site && unzip -q web.zip -d site && touch site/.nojekyll && test -f site/index.html
-          # la voz del entrenador (audios grabados, carpeta «voz» de este repositorio): la usan esta página y la app de Android
-          if [ -d voz ]; then cp -r voz site/voz; echo "audios: $(find site/voz -name '*.mp3' | wc -l)"; fi
       - name: Dejarla en la rama gh-pages
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+        # la app y las voces del entrenador (carpeta «voz» de este repositorio, que también usa la app de Android).
+        # Las voces no se vuelven a subir: se reutilizan las que ya están en la rama main.
         run: |
-          cd site
-          git init -q -b gh-pages
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -qm "Versión web ${{ needs.revisar.outputs.web }}"
-          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          export GIT_INDEX_FILE="$RUNNER_TEMP/pagina.index"
+          git --git-dir="$PWD/.git" --work-tree="$PWD/site" add -A -f
+          git read-tree --prefix=voz/ HEAD:voz
+          PAGINA=$(git commit-tree "$(git write-tree)" -m "Versión web ${{ needs.revisar.outputs.web }}")
+          echo "archivos: $(git ls-tree -r --name-only "$PAGINA" | wc -l) · audios: $(git ls-tree -r --name-only "$PAGINA" voz | grep -c mp3)"
+          git push -qf origin "$PAGINA:refs/heads/gh-pages"
       - name: Pedir a GitHub Pages que la publique
         env:
           GH_TOKEN: ${{ github.token }}
