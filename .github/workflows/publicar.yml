@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/publicar.yml']
+    paths: ['.github/workflows/publicar.yml', 'voz/**']
 permissions:
   contents: write
 concurrency:
@@ -28,6 +28,8 @@ jobs:
       nueva: ${{ steps.v.outputs.nueva }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github   # solo los archivos de la raíz (version.txt), sin bajar los audios cada vez
       - name: ¿Hay versión nueva?
         id: v
         run: |
@@ -61,6 +63,8 @@ jobs:
           curl -fsSL --retry 3 "${{ needs.revisar.outputs.url }}" -o web.zip
           echo "${{ needs.revisar.outputs.sha }}  web.zip" | sha256sum -c -
           mkdir site && unzip -q web.zip -d site && touch site/.nojekyll && test -f site/index.html
+          # la voz del entrenador (audios grabados, carpeta «voz» de este repositorio): la usan esta página y la app de Android
+          if [ -d voz ]; then cp -r voz site/voz; echo "audios: $(find site/voz -name '*.mp3' | wc -l)"; fi
       - name: Dejarla en la rama gh-pages
         env:
           GITHUB_TOKEN: ${{ github.token }}
