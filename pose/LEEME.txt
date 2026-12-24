@@ -1,3 +1,4 @@
 Detector del cuerpo para «Que te corrija la cámara».
 MediaPipe Pose 0.5.1675469404 (npm: @mediapipe/pose), de Google LLC, con licencia Apache 2.0 (LICENSE.txt). Archivos sin cambios.
 Corre dentro del teléfono o del navegador de cada persona: la imagen de la cámara no se envía a ningún lado.
+pose_landmark_lite (teléfonos lentos), pose_landmark_full (el normal) y pose_landmark_heavy (el más exacto: 27 MB, solo se baja en teléfonos rápidos y con wifi, o si la persona enciende «Máxima precisión»).
