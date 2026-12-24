@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/publicar.yml', 'voz/**']
+    paths: ['.github/workflows/publicar.yml', 'voz/**', 'pose/**']
 permissions:
   contents: write
 concurrency:
@@ -64,13 +64,14 @@ jobs:
           echo "${{ needs.revisar.outputs.sha }}  web.zip" | sha256sum -c -
           mkdir site && unzip -q web.zip -d site && touch site/.nojekyll && test -f site/index.html
       - name: Dejarla en la rama gh-pages
-        # la app y las voces del entrenador (carpeta «voz» de este repositorio, que también usa la app de Android).
-        # Las voces no se vuelven a subir: se reutilizan las que ya están en la rama main.
+        # la app, las voces del entrenador («voz») y el detector del cuerpo («pose»), que también usa la app de Android.
+        # Voces y detector no se vuelven a subir: se reutilizan los que ya están en la rama main.
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           export GIT_INDEX_FILE="$RUNNER_TEMP/pagina.index"
           git --git-dir="$PWD/.git" --work-tree="$PWD/site" add -A -f
           git read-tree --prefix=voz/ HEAD:voz
+          git read-tree --prefix=pose/ HEAD:pose
           PAGINA=$(git commit-tree "$(git write-tree)" -m "Versión web ${{ needs.revisar.outputs.web }}")
           echo "archivos: $(git ls-tree -r --name-only "$PAGINA" | wc -l) · audios: $(git ls-tree -r --name-only "$PAGINA" voz | grep -c mp3)"
           git push -qf origin "$PAGINA:refs/heads/gh-pages"
